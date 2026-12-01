@@ -44,6 +44,7 @@ public class Prob
       states.add(h);
     }
     System.out.println("Part 2: " + m.getCounts());
+    m.print();
 
 
   }

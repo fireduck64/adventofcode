@@ -8,6 +8,7 @@ java_library(
     "@maven//:net_minidev_json_smart",
     "@maven//:com_google_guava_guava",
     "@maven//:tools_aqua_z3_turnkey",
+    "@maven//:org_magicwerk_brownies_brownies_collections",
   ],
 )
 
