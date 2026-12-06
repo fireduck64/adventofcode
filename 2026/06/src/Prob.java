@@ -158,12 +158,12 @@ public class Prob
       if (conns.get(n).size() == 2)
       {
         corners.add(n);
-        System.out.println("Corner: " + n);
+        System.out.println("  Corner: " + n);
       }
     }
-    System.out.println("Start floyd");
+    System.out.println("  Start floyd");
     floyd();
-    System.out.println("Done floyd");
+    System.out.println("  Done floyd");
 
     for(int a=0; a<corners.size(); a++)
     for(int b=0; b<corners.size(); b++)
@@ -195,7 +195,7 @@ public class Prob
 
         //Point offset = mapping.get(1).add(p1.mult(-1));
         Point offset = p1.add(mapping.get(1).mult(-1));
-        System.out.println("Offset: " + offset);
+        //System.out.println("Offset: " + offset);
 
         Point found_p1 = mapping.get(1).add(offset);
         Point found_p2 = mapping.get(2).add(offset);
@@ -205,7 +205,10 @@ public class Prob
         if (found_p2.equals(p2))
         if (found_p3.equals(p3))
         {
-          System.out.println(mapping.get(2026).add(offset));
+          Point sol = mapping.get(2026).add(offset);
+          return "" + sol.x +"," + sol.y;
+
+          //System.out.println(mapping.get(2026).add(offset));
         }
       }
 
@@ -214,7 +217,7 @@ public class Prob
 
 
 
-		return "";
+		return "NO SOL";
 
   }
 
@@ -235,7 +238,7 @@ public class Prob
     if (dist[b][d] != box-1) return null;
     if (dist[c][d] != box-1) return null;
 
-    System.out.println(String.format("Poss: %d %d %d %d", a,b,c,d));
+    //System.out.println(String.format("Poss: %d %d %d %d", a,b,c,d));
 
     Map2D<Integer> map = new Map2D<Integer>(0);
     map.set(0,0, a);
