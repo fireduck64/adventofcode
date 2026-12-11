@@ -1,4 +1,5 @@
-
+import com.google.common.collect.ImmutableList;
+import java.util.List;
 
 public class Nav
 {
@@ -37,6 +38,12 @@ public class Nav
   public static Point rev(Point in)
   {
     return new Point(-in.x, -in.y);
+  }
+
+  public List<Point> allDirs()
+  {
+    return ImmutableList.of(N,E,S,W);
+
   }
 
 }
