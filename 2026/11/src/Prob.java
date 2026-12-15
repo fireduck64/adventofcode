@@ -120,14 +120,11 @@ public class Prob
       {
         E.er(if_op);
       }
-    
-
     }
     else
     {
       inputs.add(input_op);
     }
-
     return inputs;
 
   }

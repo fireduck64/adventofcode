@@ -40,7 +40,7 @@ public class Nav
     return new Point(-in.x, -in.y);
   }
 
-  public List<Point> allDirs()
+  public static List<Point> allDirs()
   {
     return ImmutableList.of(N,E,S,W);
 
