@@ -14,6 +14,7 @@ public class Prob
   TreeMap<Character, Map2D<Character> > mun_map = new TreeMap<>();
   int grid_sz;
   long fin_target;
+record CellPt(Point p) {}
 
   public String Part1(Scanner scan)
     throws Exception
@@ -42,21 +43,14 @@ public class Prob
       rec_map.put(room_id, rec);
       mun_map.put(room_id, mun);
 
-      for(Point dir : Nav.allDirs())
+      for(Point p : mun.getAllPoints())
       {
-        Map<Point, Long> cm = getCostMundane(room_id, dir);
-
-        // Heading East, going West is cost zero
-        if (cm.get(Nav.rev(dir)) != 1L) E.er();
-
+        if (mun.get(p) == '.')
+        {
+          //getCostMundane(room_id, p); 
+        }
       }
-
     }
-
-    System.out.println("West: " + getFromDir(Nav.W));
-    System.out.println("East: " + getFromDir(Nav.E));
-    System.out.println("North: " + getFromDir(Nav.N));
-    System.out.println("South: " + getFromDir(Nav.S));
 
     for(int depth=0; depth<=9; depth++)
     {
@@ -67,29 +61,74 @@ public class Prob
       //for(long y=grid_sz/2; y<my; y+=grid_sz)
       long y = my / 2;
       {
-        Map<Point, Long> cm = getCostRec('T', depth, Nav.E);
-
-        long cost = cm.get(Nav.E);
-        cost--;
-        System.out.println("Solution depth: " + depth + " " + cost + " " + cm);
+        Map<Point, Long> cm = getCostRec('T', depth, new Point(0, y));
+        for(Point p : cm.keySet())
+        {
+          if (p.x == my)
+          {
+						long sol = cm.get(p) - 1L;
+            System.out.println("Solution depth: " + depth + " " + sol);
+            y=my;
+          }
+        }
       }
     }
+
+		
+
+    /*long most = 0;
+    int depth = 8;
+    long my = grid_sz;
+    for(int i=0; i<depth; i++) my *= grid_sz;
+    fin_target = my;
+    long high = my;
+    long cost = 0;
+    for(long y=grid_sz/2; y<my; y+=grid_sz)
+    {
+      Map<Point, Long> out = getCostRec('T', depth, new Point(my-1,y));
+      if (out.size() > most)
+      {
+        System.out.println("Output size: " + out.size());
+        most = out.size();
+      }
+      for(Point p : out.keySet())
+      {
+        if (p.x <= high)
+        {
+          System.out.println("New high: " + p.x + " " + out.get(p));
+          high = p.x;
+          cost = out.get(p) - 1L;
+        }
+      }
+    }
+
+    System.out.println("High: " + high + " cost: " + cost);*/
+
 
 		return "";
   }
 
   HashMap<String, Map<Point, Long> > memo_cache=new HashMap<>();
 
-  public Map<Point, Long> getCostRec(char id, int rec_rem, Point start_dir)
+
+
+  // on a map of 'id', with 'rec_rem' recursive steps remianing and starting at
+  // 'start_point' (relative to the local map) get the possible points we can reach and thier costs
+  // Maps an input onto a recursive map tile ('id') to costs to leave it at various points
+  public Map<Point, Long> getCostRec(char id, int rec_rem, Point start_point)
     throws Exception
   {
 
+    //if (start_point.x >= grid_sz) E.er();
+    //if (start_point.y >= grid_sz) E.er();
     if(rec_rem == 0)
     {
-      return getCostMundane(id, start_dir);
+      return getCostMundane(id, start_point);
     }
+    if (!start_point.equals(modLayer(start_point, rec_rem))) E.er();
 
-    String key = "r/rm_" + id + "/" + rec_rem + "/" + start_dir;
+
+    String key = "r/rm_" + id + "/" + rec_rem + "/" + start_point;
     synchronized(memo_cache)
     {
       if (memo_cache.containsKey(key)) return memo_cache.get(key);
@@ -98,22 +137,20 @@ public class Prob
 
     Map2D<Character> rec = rec_map.get(id);
     
-    Map2D<Long> cost_map = new Map2D<Long>(10000000000000000L);
-
-    Point start_point = getFromDir(Nav.rev(start_dir));
-    
+    Map2D<Long> cost_map = new Map2D<Long>(1000000000000L);
     
     //System.out.println("Search: " + key);
-    Search.search(new RecFlood(0,start_point, start_dir, id, cost_map, rec_rem));
+    Search.search(new RecFlood(0,start_point, id, cost_map, rec_rem));
+
+		long sz = grid_sz;
+    for (int i = 0; i < rec_rem; i++) sz *= grid_sz;
 
     TreeMap<Point, Long> out = new TreeMap<>();
-
-    for(Point p : cost_map.getAllPoints())
+    for (Point p : cost_map.getAllPoints())
     {
-      if (rec.get(p) == ' ')
-      if (getDir(p) != null)
+      if ((p.x == -1) || (p.y == -1) || (p.x == sz) || (p.y == sz))
       {
-        out.put(getDir(p), cost_map.get(p));
+        out.put(p, cost_map.get(p));
       }
     }
 
@@ -132,17 +169,14 @@ public class Prob
   {
     long cost;
     Point curr;
-    Point dir;
     char map_id;
     Map2D<Long> cost_map;
     int rec_rem;
 
-    //We are entering point curr heading dir
-    public RecFlood(long cost, Point curr, Point dir, char map_id, Map2D<Long> cost_map, int rec_rem)
+    public RecFlood(long cost, Point curr, char map_id, Map2D<Long> cost_map, int rec_rem)
     {
       this.cost = cost;
       this.curr = curr;
-      this.dir = dir;
       this.map_id = map_id;
       this.cost_map = cost_map;
       this.rec_rem = rec_rem;
@@ -153,38 +187,72 @@ public class Prob
     {
       return cost;
     }
-    public String toString(){return "" +rec_rem +"/" + curr +"/" + dir;}
+    public String toString(){return "" +rec_rem +"/" + curr;}
 
     @Override
     public boolean isTerm()
     {
+      /*if (curr.x == fin_target)
+      {
+        cost_map.set(curr, cost);
+        return true;
+      }*/
       return false;
     }
     @Override
     public double getEstimate()
     {
+      //return curr.x;
+
+      //if (rec_rem == depth)
+      //{
+      //  return fin_target - curr.x;
+      //}
       return 0.0;
     }
 
     public List<State> next()
     {
+      //System.out.println(curr);
+      cost_map.set(curr, cost);
+      //downConvert(curr, 1);
+      Point over = extractLayer(curr, rec_rem+1);
+      Point cell = extractCell(curr, rec_rem);
+      Point sub = modLayer(curr, rec_rem-1);
+      Point layer = extractLayer(curr, rec_rem);
 
-      cost_map.set( curr, Math.min(cost_map.get(curr), cost));
+      if (!upConvert(sub, layer).equals(curr))
+      {
+        E.er("Curr:" + curr + " layer:" + layer + " sub:"+sub );
+      }
 
+
+      if (!layer.add(sub).equals(curr))
+      {
+        E.er();
+      }
       List<State> lst = new LinkedList<State>();
 
-      char z= rec_map.get(map_id).get(curr);
-      if (z != ' ')
+      //Point sub_start = downConvert(curr, 2);
+
+      //System.out.println("Curr: " + curr + " " + sub + " " + cell);
+
+      char z= rec_map.get(map_id).get(cell);
+      if ((z != ' ') && (over.equals(new Point(0,0))))
       {
+
+        if (cell.x < 0) E.er("x " + cell);
+        if (cell.y < 0) E.er("y " + cell);
+        if (cell.x >= grid_sz) E.er("x large " + cell);
+        if (cell.y >= grid_sz) E.er("y large " + cell);
         try
         {
-          Map<Point, Long> out = getCostRec(z, rec_rem-1, dir);
+          Map<Point, Long> out = getCostRec(z, rec_rem-1, sub);
 
-          for(Point out_dir : out.keySet())
+          for(Point p : out.keySet())
           {
-            Point n = curr.add(out_dir);
-            long n_cost = out.get(out_dir) + cost;
-            lst.add(new RecFlood(n_cost, n, out_dir, map_id, cost_map, rec_rem));
+            Point a= upConvert(p, layer);
+            lst.add(new RecFlood(out.get(p) + cost, a, map_id, cost_map, rec_rem));
           }
         }
         catch(Exception e)
@@ -199,29 +267,45 @@ public class Prob
 
   }
 
-
-  public Point getDir(Point p)
+  public Point upConvert(Point sub, Point layer)
   {
-    if ((p.x <= 0) &&         (p.y == grid_sz/2)) return Nav.W;
-    if ((p.x >= grid_sz-1) && (p.y == grid_sz/2)) return Nav.E;
-    if ((p.x == grid_sz/2) && (p.y <= 0)) return Nav.N;
-    if ((p.x == grid_sz/2) && (p.y >= grid_sz-1)) return Nav.S;
-    return null;
+    return layer.add(sub);
   }
 
-  public Point getFromDir(Point dir)
+  public Point extractCell(Point p, int layer)
   {
-    Point st = new Point(grid_sz/2, grid_sz/2).add(dir.mult(grid_sz/2));
-    if (!dir.equals(getDir(st))) E.er("dir: " + dir + " " + st + " " + getDir(st));
-    return st;
+    for(int i=0; i<layer; i++)
+    {
+      p = p.div(grid_sz);
+    } 
+    return p.mod(grid_sz);
+  }
+
+  public Point extractLayer(Point p, int layer)
+  {
+    for(int i=0; i<layer; i++)
+    {
+      p = p.div(grid_sz);
+    } 
+    for(int i=0; i<layer; i++)
+    {
+      p = p.mult(grid_sz);
+    }
+    return p;
+  }
+
+  public Point modLayer(Point p, int layer)
+  {
+    long z = grid_sz;
+    for(int i=0; i<layer; i++) z = z * grid_sz;
+
+    return p.mod(z);
   }
 
 
-  public Map<Point, Long> getCostMundane(char id, Point start_from)
+
+  public Map<Point, Long> getCostMundane(char id, Point start_point)
   {
-
-    Point start_point = getFromDir(Nav.rev(start_from));
-
     String key = "m/" + id + "/" + start_point;
     if (memo_cache.containsKey(key)) return memo_cache.get(key);
 
@@ -236,9 +320,8 @@ public class Prob
     for(Point p : cost_map.getAllPoints())
     {
       if (map.get(p) == ' ')
-      if (getDir(p) != null)
       {
-        out.put(getDir(p), cost_map.get(p));
+        out.put(p, cost_map.get(p));
       }
 
     }
@@ -275,7 +358,11 @@ public class Prob
 
     public List<State> next()
     {
-      cost_map.set(cur, cost);
+      // Write slightly past the edge
+      if (mun_map.get(room_id).get(cur) != '#')
+      {
+        cost_map.set(cur, cost);
+      }
       List<State> lst = new LinkedList<>();
 
       //only expand '.'
